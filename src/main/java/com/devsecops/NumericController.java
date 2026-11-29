@@ -32,12 +32,9 @@ public class NumericController {
 
     @GetMapping("/compare/{value}")
     public String compareToFifty(@PathVariable int value) {
-
-        if (value > 50) {
-            return "Greater than 50";
-        }
-
-        return "Smaller than or equal to 50";
+        return value > 50
+                ? "Greater than 50"
+                : "Smaller than or equal to 50";
     }
 
     @GetMapping("/increment/{value}")
@@ -45,19 +42,34 @@ public class NumericController {
 
         String url = baseURL + "/" + value;
 
-        ResponseEntity<String> responseEntity =
-                restTemplate.getForEntity(url, String.class);
+        logger.info("Calling Node.js service: {}", url);
 
-        String response = responseEntity.getBody();
+        try {
+            ResponseEntity<String> responseEntity =
+                    restTemplate.getForEntity(url, String.class);
 
-        logger.info("Value received in request: {}", value);
-        logger.info("Node service response: {}", response);
+            String response = responseEntity.getBody();
 
-        if (response == null) {
-            throw new IllegalStateException(
-                    "Node service returned an empty response");
+            if (response == null) {
+                throw new IllegalStateException(
+                        "Node service returned an empty response");
+            }
+
+            int result = Integer.parseInt(response.trim());
+
+            logger.info("Node service response: {}", result);
+
+            return result;
+
+        } catch (Exception exception) {
+            logger.error("Node.js service communication failed",
+                    exception);
+
+            throw new org.springframework.web.server
+                    .ResponseStatusException(
+                    org.springframework.http.HttpStatus.BAD_GATEWAY,
+                    "Node.js service communication failed",
+                    exception);
         }
-
-        return Integer.parseInt(response.trim());
     }
 }
