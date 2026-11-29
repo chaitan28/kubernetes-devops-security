@@ -18,6 +18,7 @@ spec:
       containers:
       - image: chaitan28/numeric:latest
         name: devsecops-container
+        imagePullPolicy: Always
 ---
 apiVersion: v1
 kind: Service

@@ -150,9 +150,11 @@ pipeline {
 
             kubectl apply -f k8s_deployment_service.yaml
 
-            kubectl rollout restart deployment numeric-app
+            kubectl set image deployment/numeric-app \
+            devsecops-container=${DOCKERHUB_USERNAME}/${DOCKER_IMAGE}:${BUILD_NUMBER}
 
-            kubectl rollout status deployment numeric-app --timeout=180s
+            kubectl rollout status deployment/numeric-app --timeout=180s
+
             '''
         }
     }
