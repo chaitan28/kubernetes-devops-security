@@ -29,7 +29,8 @@ spec:
   ports:
   - port: 8080
     protocol: TCP
-    targetPort: 8083
+    targetPort: 8080
+    nodePort: 30080
   selector:
     app: devsecops
   type: NodePort
