@@ -147,15 +147,12 @@ pipeline {
                 artifacts: 'target/site/jacoco/**'
             )
         }
-
         success {
             echo 'BUILD SUCCESSFUL: Java 21, Maven, Tests, JaCoCo and Docker Push completed!'
         }
-
         failure {
             echo 'BUILD FAILED! Check Jenkins Console Output.'
         }
-
         cleanup {
             echo 'Pipeline execution completed.'
         }
