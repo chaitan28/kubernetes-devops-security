@@ -112,6 +112,28 @@ pipeline {
         }
     }
 }
+        stage('Debug Kubeconfig') {
+           steps {
+              withCredentials([
+                  file(
+                    credentialsId: 'kubeconfig-devsecops',
+                    variable: 'KUBECONFIG_FILE'
+            )
+        ]) {
+            sh '''
+            export KUBECONFIG=$KUBECONFIG_FILE
+
+            echo "Current Context:"
+            kubectl config current-context
+
+            echo "Clusters:"
+            kubectl config view
+
+            kubectl get nodes
+            '''
+        }
+    }
+}
         stage('Kubernetes Deploy') {
                 steps {
                    withCredentials([
