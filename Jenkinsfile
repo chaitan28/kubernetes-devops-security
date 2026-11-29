@@ -116,7 +116,7 @@ pipeline {
                 steps {
                    withCredentials([
                     file(
-                      credentialsId: 'kubeconfig',
+                      credentialsId: 'kubeconfig-devsecops',
                       variable: 'KUBECONFIG_FILE'
             )
         ]) {
