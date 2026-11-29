@@ -112,13 +112,12 @@ pipeline {
         }
     }
 }
-  stage('Kubernetes Deploy') {
-    steps {
-
-        withCredentials([
-            file(
-                credentialsId: 'kubeconfig',
-                variable: 'KUBECONFIG_FILE'
+        stage('Kubernetes Deploy') {
+                steps {
+                   withCredentials([
+                    file(
+                      credentialsId: 'kubeconfig',
+                      variable: 'KUBECONFIG_FILE'
             )
         ]) {
 
@@ -134,7 +133,7 @@ pipeline {
     }
 }
         
-    }
+  }
     
 
     post {
