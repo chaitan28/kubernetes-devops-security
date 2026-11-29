@@ -35,22 +35,10 @@ pipeline {
             }
         }
 
-        stage('Compile') {
-            steps {
-                sh 'mvn clean compile'
-            }
-        }
-
-        stage('Unit Testing') {
-            steps {
-                sh 'mvn test'
-            }
-        }
-
-        stage('Code Coverage') {
-            steps {
-                sh 'mvn jacoco:report'
-            }
+        stage('Build and Test') {
+           steps {
+              sh 'mvn clean verify'
+          }
         }
 
         stage('Build Artifact') {
