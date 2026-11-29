@@ -122,11 +122,11 @@ pipeline {
         ]) {
 
             sh '''
-            export KUBECONFIG=$KUBECONFIG_FILE
+                kubectl apply -f k8s_deployment_service.yaml
 
-            kubectl apply -f k8s_deployment_service.yaml
+                kubectl rollout restart deployment numeric-app
 
-            kubectl rollout status deployment/numeric-app
+                kubectl rollout status deployment numeric-app --timeout=180s
             '''
         }
     }
