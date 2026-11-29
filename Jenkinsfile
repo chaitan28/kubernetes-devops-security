@@ -112,8 +112,30 @@ pipeline {
         }
     }
 }
+  stage('Kubernetes Deploy') {
+    steps {
+
+        withCredentials([
+            file(
+                credentialsId: 'kubeconfig',
+                variable: 'KUBECONFIG_FILE'
+            )
+        ]) {
+
+            sh '''
+            export KUBECONFIG=$KUBECONFIG_FILE
+
+
+            kubectl apply -f k8s_deployment_service.yaml
+
+            kubectl rollout status deployment/numeric-app
+            '''
+        }
+    }
+}
         
     }
+    
 
     post {
         always {
