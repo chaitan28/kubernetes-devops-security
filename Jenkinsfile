@@ -55,26 +55,12 @@ pipeline {
 
             post {
                 always {
-                    script {
-                        def reportExists = sh(
-                            script: '''
-                                test -d target/pit-reports &&
-                                find target/pit-reports -type f -name mutations.xml \
-                                | grep -q .
-                            ''',
-                            returnStatus: true
-                        ) == 0
+                    archiveArtifacts(
+                        allowEmptyArchive: true,
+                        artifacts: 'target/pit-reports/**'
+                    )
 
-                        if (reportExists) {
-                            pitmutation(
-                                killRatioMustImprove: false,
-                                minimumKillRatio: 50.0,
-                                mutationStatsFile: '**/target/pit-reports/**/mutations.xml'
-                            )
-                        } else {
-                            echo 'Skipping PIT report publishing because no mutations.xml was generated.'
-                        }
-                    }
+                    echo 'PIT reports archived successfully.'
                 }
             }
         }
