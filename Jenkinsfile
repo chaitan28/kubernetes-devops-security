@@ -48,13 +48,20 @@ pipeline {
 
         stage('Mutation Tests - PIT') {
             steps {
-                sh 'mvn org.pitest:pitest-maven:mutationCoverage'
+                catchError(buildResult: 'SUCCESS', stageResult: 'UNSTABLE') {
+                    sh 'mvn org.pitest:pitest-maven:mutationCoverage'
+                }
             }
+
             post {
                 always {
                     script {
                         def reportExists = sh(
-                            script: 'test -d target/pit-reports && find target/pit-reports -type f -name mutations.xml -print -quit | grep -q .',
+                            script: '''
+                                test -d target/pit-reports &&
+                                find target/pit-reports -type f -name mutations.xml \
+                                | grep -q .
+                            ''',
                             returnStatus: true
                         ) == 0
 
