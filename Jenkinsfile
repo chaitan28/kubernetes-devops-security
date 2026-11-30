@@ -1,4 +1,3 @@
-
 pipeline {
     agent any
 
@@ -18,17 +17,16 @@ pipeline {
 
     stages {
 
-        stage('Git Checkout') {
+        stage('Checkout') {
             steps {
                 checkout scm
             }
         }
 
-        stage('Java and Maven Versions') {
+        stage('Verify Tools') {
             steps {
                 sh '''
                     java -version
-                    javac -version
                     mvn -version
                     docker --version
                     kubectl version --client
@@ -36,97 +34,59 @@ pipeline {
             }
         }
 
-        stage('Build and Test') {
+        stage('Build & Test') {
             steps {
                 sh 'mvn clean verify'
             }
         }
 
-        stage('Archive Build Artifact') {
+        stage('Archive Artifact') {
             steps {
-                archiveArtifacts(
-                    artifacts: 'target/*.jar',
-                    fingerprint: true
-                )
+                archiveArtifacts artifacts: 'target/*.jar', fingerprint: true
             }
         }
 
-        stage('Docker Build') {
+        stage('Build Docker Image') {
             steps {
                 withCredentials([
                     usernamePassword(
                         credentialsId: 'dockerhub-creds',
-                        usernameVariable: 'DOCKERHUB_USERNAME',
-                        passwordVariable: 'DOCKERHUB_PASSWORD'
+                        usernameVariable: 'DOCKER_USER',
+                        passwordVariable: 'DOCKER_PASS'
                     )
                 ]) {
                     sh '''
-                        set -eu
+                        IMAGE=${DOCKER_USER}/${DOCKER_IMAGE}:${BUILD_NUMBER}
+                        LATEST=${DOCKER_USER}/${DOCKER_IMAGE}:latest
 
-                        IMAGE="${DOCKERHUB_USERNAME}/${DOCKER_IMAGE}:${BUILD_NUMBER}"
-                        LATEST="${DOCKERHUB_USERNAME}/${DOCKER_IMAGE}:latest"
-
-                        echo "Building Docker image: ${IMAGE}"
-
-                        docker build -t "${IMAGE}" -t "${LATEST}" .
+                        docker build -t $IMAGE -t $LATEST .
                     '''
                 }
             }
         }
 
-        stage('Docker Push to Docker Hub') {
+        stage('Push Docker Image') {
             steps {
                 withCredentials([
                     usernamePassword(
                         credentialsId: 'dockerhub-creds',
-                        usernameVariable: 'DOCKERHUB_USERNAME',
-                        passwordVariable: 'DOCKERHUB_PASSWORD'
+                        usernameVariable: 'DOCKER_USER',
+                        passwordVariable: 'DOCKER_PASS'
                     )
                 ]) {
                     sh '''
-                        set -eu
+                        echo "$DOCKER_PASS" | docker login -u "$DOCKER_USER" --password-stdin
 
-                        echo "$DOCKERHUB_PASSWORD" | docker login \
-                            --username "$DOCKERHUB_USERNAME" \
-                            --password-stdin
+                        docker push ${DOCKER_USER}/${DOCKER_IMAGE}:${BUILD_NUMBER}
+                        docker push ${DOCKER_USER}/${DOCKER_IMAGE}:latest
 
-                        trap 'docker logout >/dev/null 2>&1 || true' EXIT
-
-                        docker push "${DOCKERHUB_USERNAME}/${DOCKER_IMAGE}:${BUILD_NUMBER}"
-
-                        docker push "${DOCKERHUB_USERNAME}/${DOCKER_IMAGE}:latest"
+                        docker logout
                     '''
                 }
             }
         }
 
-        stage('Debug Kubernetes Configuration') {
-            steps {
-                withCredentials([
-                    file(
-                        credentialsId: 'kubeconfig-devsecops',
-                        variable: 'KUBECONFIG_FILE'
-                    )
-                ]) {
-                    sh '''
-                        set -eu
-
-                        export KUBECONFIG="$KUBECONFIG_FILE"
-
-                        echo "Current Kubernetes Context:"
-                        kubectl config current-context
-
-                        echo "Kubernetes Cluster:"
-                        kubectl cluster-info
-
-                        echo "Kubernetes Nodes:"
-                        kubectl get nodes
-                    '''
-                }
-            }
-        }
-
-        stage('Kubernetes Deploy') {
+        stage('Deploy to Kubernetes') {
             steps {
                 withCredentials([
                     file(
@@ -135,52 +95,24 @@ pipeline {
                     ),
                     usernamePassword(
                         credentialsId: 'dockerhub-creds',
-                        usernameVariable: 'DOCKERHUB_USERNAME',
-                        passwordVariable: 'DOCKERHUB_PASSWORD'
+                        usernameVariable: 'DOCKER_USER',
+                        passwordVariable: 'DOCKER_PASS'
                     )
                 ]) {
                     sh '''
-                        set -eu
+                        export KUBECONFIG=$KUBECONFIG_FILE
 
-                        export KUBECONFIG="$KUBECONFIG_FILE"
+                        IMAGE=${DOCKER_USER}/${DOCKER_IMAGE}:${BUILD_NUMBER}
 
-                        IMAGE="${DOCKERHUB_USERNAME}/${DOCKER_IMAGE}:${BUILD_NUMBER}"
-
-                        echo "=================================="
-                        echo "Kubernetes Deployment Started"
-                        echo "Image: ${IMAGE}"
-                        echo "=================================="
-
-                        # Verify Kubernetes connectivity
-                        kubectl get nodes
-
-                        # Apply Kubernetes manifests
                         kubectl apply -f k8s_deployment_service.yaml
 
-                        # Update application image
                         kubectl set image deployment/numeric-app \
-                            devsecops-container="${IMAGE}"
+                          devsecops-container=$IMAGE
 
-                        # Wait for rollout
-                        if ! kubectl rollout status deployment/numeric-app --timeout=180s; then
+                        kubectl rollout status deployment/numeric-app --timeout=300s
 
-                            echo "Deployment failed. Collecting diagnostics..."
-
-                            kubectl get deployment numeric-app
-                            kubectl get pods -o wide
-                            kubectl describe deployment numeric-app
-                            kubectl get events --sort-by='.lastTimestamp' | tail -30
-
-                            exit 1
-                        fi
-
-                        echo "=================================="
-                        echo "Deployment Successful"
-                        echo "=================================="
-
-                        kubectl get deployment numeric-app
-                        kubectl get pods -o wide
-                        kubectl get services
+                        kubectl get pods
+                        kubectl get svc
                     '''
                 }
             }
@@ -189,27 +121,19 @@ pipeline {
 
     post {
         always {
-            junit(
-                allowEmptyResults: true,
-                testResults: 'target/surefire-reports/*.xml'
-            )
+            junit allowEmptyResults: true,
+                  testResults: 'target/surefire-reports/*.xml'
 
-            archiveArtifacts(
-                allowEmptyArchive: true,
-                artifacts: 'target/site/jacoco/**'
-            )
+            archiveArtifacts allowEmptyArchive: true,
+                             artifacts: 'target/site/jacoco/**'
         }
 
         success {
-            echo 'BUILD SUCCESSFUL: Java 21, Maven, Tests, Docker Build, Docker Push and Kubernetes Deployment completed!'
+            echo 'Build and Deployment Successful!'
         }
 
         failure {
-            echo 'BUILD FAILED! Check Jenkins Console Output.'
-        }
-
-        cleanup {
-            echo 'Pipeline execution completed.'
+            echo 'Build or Deployment Failed!'
         }
     }
 }
