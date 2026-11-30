@@ -52,7 +52,7 @@ pipeline {
             }
             post {
                 always {
-                    pitmutationStatsFile: '**/target/pit-reports/**/mutations.xml'
+                    pitmutationStatsFile '**/target/pit-reports/**/mutations.xml'
                 }
             }
         }
