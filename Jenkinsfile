@@ -9,7 +9,6 @@ pipeline {
     environment {
         DOCKER_IMAGE = 'numeric'
         REPORT_DIR = 'security-reports'
-
     }
 
     options {
@@ -18,14 +17,12 @@ pipeline {
     }
 
     stages {
-
         stage('Checkout') {
             steps {
                 checkout scm
-
                 sh '''
                     mkdir -p "$REPORT_DIR"
-                    git --version 
+                    git --version
                 '''
             }
         }
@@ -40,14 +37,12 @@ pipeline {
                     kubectl version --client
                 '''
             }
-           
-    }
         }
+
         stage('Gitleaks Secret Scanning') {
             steps {
                 sh '''
                     set -e
-
                     gitleaks dir . \
                         --redact \
                         --exit-code 1 \
@@ -55,10 +50,11 @@ pipeline {
                         --report-path "$REPORT_DIR/gitleaks.json"
                 '''
             }
+
             post {
                 always {
-                 archiveArtifacts artifacts: 'security-reports/*', allowEmptyArchive: true
-                 }
+                    archiveArtifacts artifacts: 'security-reports/*', allowEmptyArchive: true
+                }
             }
         }
 
@@ -154,7 +150,7 @@ pipeline {
                         kubectl apply -f k8s_deployment_service.yaml
 
                         kubectl set image deployment/numeric-app \
-                          devsecops-container=$IMAGE
+                            devsecops-container=$IMAGE
 
                         kubectl rollout status deployment/numeric-app --timeout=300s
 
@@ -169,10 +165,10 @@ pipeline {
     post {
         always {
             junit allowEmptyResults: true,
-                  testResults: 'target/surefire-reports/*.xml'
+                testResults: 'target/surefire-reports/*.xml'
 
             archiveArtifacts allowEmptyArchive: true,
-                             artifacts: 'target/site/jacoco/**'
+                artifacts: 'target/site/jacoco/**'
         }
 
         success {
