@@ -40,11 +40,7 @@ pipeline {
                     kubectl version --client
                 '''
             }
-            post {
-                 always {
-                 archiveArtifacts artifacts: 'security-reports/*', allowEmptyArchive: true
-                 }
-            }
+           
     }
         }
         stage('Gitleaks Secret Scanning') {
@@ -58,6 +54,11 @@ pipeline {
                         --report-format json \
                         --report-path "$REPORT_DIR/gitleaks.json"
                 '''
+            }
+            post {
+                always {
+                 archiveArtifacts artifacts: 'security-reports/*', allowEmptyArchive: true
+                 }
             }
         }
 
