@@ -63,4 +63,42 @@ public class NumericController {
                     exception);
         }
     }
+
+    // Duplicate block #1
+    @GetMapping("/validate1/{value}")
+    public String validateOne(@PathVariable int value) {
+
+    if (value < 0) {
+        return "Negative";
+    }
+
+    if (value == 0) {
+        return "Zero";
+    }
+
+    if (value > 100) {
+        return "Large";
+    }
+
+    return "Valid";
+  }
+    // Duplicate block #2
+
+    @GetMapping("/validate2/{value}")
+    public String validateTwo(@PathVariable int value) {
+
+    if (value < 0) {
+        return "Negative";
+    }
+
+    if (value == 0) {
+        return "Zero";
+    }
+
+    if (value > 100) {
+        return "Large";
+    }
+
+    return "Valid";
+    }
 }
