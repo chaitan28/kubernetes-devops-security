@@ -5,7 +5,6 @@ This repo is retired.
 Please use [this repo](https://github.com/kodekloudhub/devsecops) for the DevSecOps course.
 
 
-
 ## **1. Who creates which files?**
 
 Your project has two important types of files:
