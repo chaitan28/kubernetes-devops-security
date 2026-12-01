@@ -33,6 +33,19 @@ pipeline {
                 '''
             }
         }
+        stage('Gitleaks Secret Scanning') {
+            steps {
+                sh '''
+                    set -e
+
+                    gitleaks dir . \
+                        --redact \
+                        --exit-code 1 \
+                        --report-format json \
+                        --report-path "$REPORT_DIR/gitleaks.json"
+                '''
+            }
+        }
 
         stage('Build & Test') {
             steps {
