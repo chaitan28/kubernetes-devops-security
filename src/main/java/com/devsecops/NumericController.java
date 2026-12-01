@@ -88,4 +88,29 @@ public class NumericController {
 
     return result;
    }
+   @GetMapping("/validate2/{value}")
+   public String validateTwo(@PathVariable int value) {
+
+    String result = "";
+
+    if (value < 0) {
+        result = "Negative";
+    } else if (value == 0) {
+        result = "Zero";
+    } else if (value > 10) {
+        result = "Greater than 10";
+    } else if (value > 20) {
+        result = "Greater than 20";
+    } else if (value > 30) {
+        result = "Greater than 30";
+    } else if (value > 40) {
+        result = "Greater than 40";
+    } else {
+        result = "Valid";
+    }
+
+    logger.info(result);
+
+    return result;
+   }
 }
