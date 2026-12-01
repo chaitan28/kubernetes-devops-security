@@ -8,6 +8,7 @@ pipeline {
 
     environment {
         DOCKER_IMAGE = 'numeric'
+
     }
 
     options {
@@ -20,6 +21,11 @@ pipeline {
         stage('Checkout') {
             steps {
                 checkout scm
+
+                sh '''
+                    mkdir -p "$REPORT_DIR"
+                    git --version 
+                '''
             }
         }
 
@@ -29,6 +35,7 @@ pipeline {
                     java -version
                     mvn -version
                     docker --version
+                    gitleaks version
                     kubectl version --client
                 '''
             }
