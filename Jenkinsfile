@@ -40,6 +40,12 @@ pipeline {
                     kubectl version --client
                 '''
             }
+            post {
+                 always {
+                 archiveArtifacts artifacts: 'security-reports/*', allowEmptyArchive: true
+                 }
+            }
+    }
         }
         stage('Gitleaks Secret Scanning') {
             steps {
