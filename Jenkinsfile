@@ -8,6 +8,7 @@ pipeline {
 
     environment {
         DOCKER_IMAGE = 'numeric'
+        REPORT_DIR = 'security-reports'
 
     }
 
