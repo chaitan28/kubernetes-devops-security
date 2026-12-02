@@ -143,6 +143,16 @@ pipeline {
                         .
                 '''
             }
+
+            post {
+                always {
+                    echo 'Trivy Filesystem Scanning post actions'
+                    archiveArtifacts(
+                        allowEmptyArchive: true,
+                        artifacts: 'security-reports/trivy-fs.json'
+                    )
+                }
+            }
         }
 
         // 5. DOCKERFILE SECURITY
@@ -153,8 +163,19 @@ pipeline {
 
                     test -f Dockerfile
 
-                    hadolint Dockerfile
+                    hadolint Dockerfile > "$REPORT_DIR/hadolint.txt" 2>&1
                 '''
+            }
+
+            post {
+                always {
+                    archiveArtifacts(
+                        artifacts: 'security-reports/hadolint.txt',
+                        allowEmptyArchive: true,
+                        fingerprint: true
+                    )
+                    echo 'Hadolint report archived.'
+                }
             }
         }
 
@@ -226,6 +247,16 @@ pipeline {
                         --failOnCVSS "$DEPENDENCY_CVSS"
                 '''
             }
+
+            post {
+                always {
+                    echo 'OWASP Dependency Check post actions'
+                    archiveArtifacts(
+                        allowEmptyArchive: true,
+                        artifacts: 'security-reports/dependency-check/**'
+                    )
+                }
+            }
         }
 
         // 11. KUBERNETES SECURITY
@@ -238,8 +269,19 @@ pipeline {
                         --file k8s_deployment_service.yaml \
                         --framework kubernetes \
                         --output json \
-                        --output-file-path "$REPORT_DIR"
+                        > "$REPORT_DIR/checkov.json"
                 '''
+            }
+
+            post {
+                always {
+                    archiveArtifacts(
+                        artifacts: 'security-reports/checkov.json',
+                        allowEmptyArchive: true,
+                        fingerprint: true
+                    )
+                    echo 'Checkov report archived.'
+                }
             }
         }
 
@@ -331,10 +373,20 @@ pipeline {
                     '''
                 }
             }
+
+            post {
+                always {
+                    echo 'Trivy Container Security post actions'
+                    archiveArtifacts(
+                        allowEmptyArchive: true,
+                        artifacts: 'security-reports/trivy-image.json'
+                    )
+                }
+            }
         }
 
         // 16. SBOM
-        stage('Generate SBOM - Syft') {
+        stage('Syft SBOM') {
             steps {
                 withCredentials([
                     usernamePassword(
@@ -354,6 +406,16 @@ pipeline {
                         syft "$IMAGE" \
                             -o spdx-json="$REPORT_DIR/sbom.spdx.json"
                     '''
+                }
+            }
+
+            post {
+                always {
+                    echo 'Syft SBOM post actions'
+                    archiveArtifacts(
+                        allowEmptyArchive: true,
+                        artifacts: 'security-reports/sbom.*.json'
+                    )
                 }
             }
         }
@@ -543,6 +605,16 @@ pipeline {
 
                     test -f "$REPORT_DIR/zap-report.html"
                 '''
+            }
+
+            post {
+                always {
+                    echo 'OWASP ZAP DAST post actions'
+                    archiveArtifacts(
+                        allowEmptyArchive: true,
+                        artifacts: 'security-reports/zap-report.*'
+                    )
+                }
             }
         }
 
