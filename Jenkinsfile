@@ -263,6 +263,37 @@ pipeline {
             }
         }
 
+//         // 10. DEPENDENCY SCANNING  -------------- CAN BE DONE BY TRIVY FILESYSTEM SCAN, SO COMMENTING OUT FOR NOW-----
+//  stage('OWASP Dependency Check') {
+//     steps {
+//         sh '''
+//             set -eu
+
+//             mkdir -p "$REPORT_DIR/dependency-check"
+
+//             dependency-check.sh \
+//                 --project "Numeric Spring Boot" \
+//                 --scan . \
+//                 --data /var/lib/jenkins/.dependency-check-data \
+//                 --format HTML \
+//                 --format JSON \
+//                 --out "$REPORT_DIR/dependency-check" \
+//                 --failOnCVSS "$DEPENDENCY_CVSS"
+//         '''
+//     }
+
+//     post {
+//         always {
+//             archiveArtifacts(
+//                 artifacts: 'security-reports/dependency-check/**',
+//                 allowEmptyArchive: true,
+//                 fingerprint: true
+//             )
+
+//             echo 'OWASP Dependency Check reports archived.'
+//         }
+//     }
+// }
 
         // 11. KUBERNETES SECURITY
         stage('Checkov Kubernetes Scan') {

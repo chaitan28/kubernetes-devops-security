@@ -57,7 +57,7 @@ OWASP ZAP · Falco · Prometheus · Grafana
 | Dockerfile linting  | Hadolint                  | Dockerfile best practices                      |
 | SAST                | SonarQube Community Build | Static code analysis                           |
 | Coverage            | JaCoCo                    | Code coverage                                  |
-| SCA                 | OWASP Dependency-Check    | Dependency vulnerabilities                     |
+| *SCA                | *OWASP Dependency-Check   | *Dependency vulnerabilities                     |
 | IaC security        | Checkov                   | Kubernetes and Terraform scanning              |
 | Image scanning      | Trivy                     | Container vulnerabilities                      |
 | SBOM                | Syft                      | Software Bill of Materials                     |
