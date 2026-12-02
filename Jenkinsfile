@@ -126,7 +126,19 @@ pipeline {
             steps {
                 sh '''
                     set -eu
+                    mkdir -p "$REPORT_DIR"
 
+                    # Generate HTML report
+                    trivy --config "" fs \
+                        --scanners vuln,misconfig,secret \
+                        --severity "$TRIVY_SEVERITY" \
+                        --ignore-unfixed \
+                        --format template \
+                        --template "@contrib/html.tpl" \
+                        --output "$REPORT_DIR/trivy-fs.html" \
+                        .
+
+                    # Generate JSON report
                     trivy --config "" fs \
                         --scanners vuln,misconfig,secret \
                         --severity "$TRIVY_SEVERITY" \
@@ -135,6 +147,7 @@ pipeline {
                         --output "$REPORT_DIR/trivy-fs.json" \
                         .
 
+                    # Enforce the configured security policy
                     trivy --config "" fs \
                         --scanners vuln,misconfig,secret \
                         --severity "$TRIVY_SEVERITY" \
@@ -146,10 +159,18 @@ pipeline {
 
             post {
                 always {
-                    echo 'Trivy Filesystem Scanning post actions'
+                    publishHTML(target: [
+                        allowMissing: true,
+                        alwaysLinkToLastBuild: true,
+                        keepAll: true,
+                        reportDir: 'security-reports',
+                        reportFiles: 'trivy-fs.html',
+                        reportName: 'Trivy Filesystem Security Report'
+                    ])
                     archiveArtifacts(
+                        artifacts: 'security-reports/trivy-fs.*',
                         allowEmptyArchive: true,
-                        artifacts: 'security-reports/trivy-fs.json'
+                        fingerprint: true
                     )
                 }
             }
@@ -358,6 +379,16 @@ pipeline {
 
                         IMAGE="${DOCKER_USER}/${DOCKER_IMAGE}:${BUILD_NUMBER}"
 
+                        # Generate HTML report
+                        trivy --config "" image \
+                            --severity "$TRIVY_SEVERITY" \
+                            --ignore-unfixed \
+                            --format template \
+                            --template "@contrib/html.tpl" \
+                            --output "$REPORT_DIR/trivy-image.html" \
+                            "$IMAGE"
+
+                        # Generate JSON report
                         trivy --config "" image \
                             --severity "$TRIVY_SEVERITY" \
                             --ignore-unfixed \
@@ -365,6 +396,7 @@ pipeline {
                             --output "$REPORT_DIR/trivy-image.json" \
                             "$IMAGE"
 
+                        # Enforce the configured security policy
                         trivy --config "" image \
                             --severity "$TRIVY_SEVERITY" \
                             --ignore-unfixed \
@@ -376,10 +408,18 @@ pipeline {
 
             post {
                 always {
-                    echo 'Trivy Container Security post actions'
+                    publishHTML(target: [
+                        allowMissing: true,
+                        alwaysLinkToLastBuild: true,
+                        keepAll: true,
+                        reportDir: 'security-reports',
+                        reportFiles: 'trivy-image.html',
+                        reportName: 'Trivy Image Security Report'
+                    ])
                     archiveArtifacts(
                         allowEmptyArchive: true,
-                        artifacts: 'security-reports/trivy-image.json'
+                        artifacts: 'security-reports/trivy-image.*',
+                        fingerprint: true
                     )
                 }
             }
