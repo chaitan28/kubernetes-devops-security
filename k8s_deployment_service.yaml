@@ -1,8 +1,15 @@
 
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: devsecops
+
+---
 apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: numeric-app
+  namespace: devsecops
   labels:
     app: devsecops
 
@@ -25,10 +32,29 @@ spec:
         app: devsecops
 
     spec:
+      automountServiceAccountToken: false
+
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
+
       containers:
         - name: devsecops-container
-          image: chaitan28/numeric:latest
+          image: chaitan28/numeric:1.0.0
           imagePullPolicy: Always
+
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            runAsNonRoot: true
+            runAsUser: 10001
+            runAsGroup: 10001
+            capabilities:
+              drop:
+                - ALL
 
           ports:
             - containerPort: 8080
@@ -36,7 +62,19 @@ spec:
 
           env:
             - name: NODE_SERVICE_URL
-              value: "http://node-service:5000/plusone"
+              value: "http://node-service.devsecops.svc.cluster.local:5000/plusone"
+
+          resources:
+            requests:
+              cpu: "100m"
+              memory: "128Mi"
+            limits:
+              cpu: "500m"
+              memory: "512Mi"
+
+          volumeMounts:
+            - name: tmp-volume
+              mountPath: /tmp
 
           startupProbe:
             httpGet:
@@ -62,11 +100,16 @@ spec:
             timeoutSeconds: 5
             failureThreshold: 3
 
+      volumes:
+        - name: tmp-volume
+          emptyDir: {}
+
 ---
 apiVersion: v1
 kind: Service
 metadata:
   name: devsecops-svc
+  namespace: devsecops
   labels:
     app: devsecops
 
