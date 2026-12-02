@@ -126,19 +126,25 @@ pipeline {
             steps {
                 sh '''
                     set -eu
+
                     mkdir -p "$REPORT_DIR"
 
-                    # Generate HTML report
+                    echo "Checking Trivy HTML template..."
+                    test -s /opt/trivy/templates/html.tpl
+
+                    echo "Generating Trivy HTML report..."
+
                     trivy --config "" fs \
                         --scanners vuln,misconfig,secret \
                         --severity "$TRIVY_SEVERITY" \
                         --ignore-unfixed \
                         --format template \
-                        --template "@contrib/html.tpl" \
+                        --template "@/opt/trivy/templates/html.tpl" \
                         --output "$REPORT_DIR/trivy-fs.html" \
                         .
 
-                    # Generate JSON report
+                    echo "Generating Trivy JSON report..."
+
                     trivy --config "" fs \
                         --scanners vuln,misconfig,secret \
                         --severity "$TRIVY_SEVERITY" \
@@ -147,7 +153,11 @@ pipeline {
                         --output "$REPORT_DIR/trivy-fs.json" \
                         .
 
-                    # Enforce the configured security policy
+                    ls -lh "$REPORT_DIR/trivy-fs.html" "$REPORT_DIR/trivy-fs.json"
+
+                    test -s "$REPORT_DIR/trivy-fs.html"
+                    test -s "$REPORT_DIR/trivy-fs.json"
+
                     trivy --config "" fs \
                         --scanners vuln,misconfig,secret \
                         --severity "$TRIVY_SEVERITY" \
@@ -159,6 +169,12 @@ pipeline {
 
             post {
                 always {
+                    archiveArtifacts(
+                        artifacts: 'security-reports/trivy-fs.*',
+                        allowEmptyArchive: true,
+                        fingerprint: true
+                    )
+
                     publishHTML(target: [
                         allowMissing: true,
                         alwaysLinkToLastBuild: true,
@@ -167,11 +183,6 @@ pipeline {
                         reportFiles: 'trivy-fs.html',
                         reportName: 'Trivy Filesystem Security Report'
                     ])
-                    archiveArtifacts(
-                        artifacts: 'security-reports/trivy-fs.*',
-                        allowEmptyArchive: true,
-                        fingerprint: true
-                    )
                 }
             }
         }
