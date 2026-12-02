@@ -1229,5 +1229,24 @@ Useful official documentation:
 - [Checkov](https://www.checkov.io/?utm_source=chatgpt.com)
 - [Falco](https://falco.org/docs/?utm_source=chatgpt.com)
 - [OWASP ZAP](https://www.zaproxy.org/docs/?utm_source=chatgpt.com)
+# Trivy vs OWASP Dependency-Check
+
+
+## 2. Feature Comparison
+
+| Feature | Trivy | OWASP Dependency-Check |
+|---|---|---|
+| Java/Maven dependencies | Yes | Yes |
+| OS package vulnerabilities | Yes | Limited |
+| Docker image vulnerabilities | Yes | No |
+| Filesystem scanning | Yes | Yes |
+| Java dependency analysis | Identifies package vulnerabilities | Specialized dependency analysis |
+| Dependency identification | Package and lockfile analysis | Dependency identification and CPE matching |
+| SBOM generation | Yes | Not its primary purpose |
+| License/security misconfiguration | Additional Trivy capabilities | Not its primary purpose |
+
+
+
+
 
 The next important step is to validate the Jenkinsfile against your actual `Dockerfile`, `pom.xml`, Kubernetes YAML and Jenkins credential configuration. The implementation above preserves your known settings, but those files and live services have not yet been tested in your Azure VM.

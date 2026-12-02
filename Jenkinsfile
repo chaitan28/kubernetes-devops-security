@@ -263,34 +263,6 @@ pipeline {
             }
         }
 
-        // 10. DEPENDENCY SCANNING
-        stage('OWASP Dependency Check') {
-            steps {
-                sh '''
-                    set -eu
-
-                    mkdir -p "$REPORT_DIR/dependency-check"
-
-                    dependency-check.sh \
-                        --project "Numeric Spring Boot" \
-                        --scan . \
-                        --format HTML \
-                        --format JSON \
-                        --out "$REPORT_DIR/dependency-check" \
-                        --failOnCVSS "$DEPENDENCY_CVSS"
-                '''
-            }
-
-            post {
-                always {
-                    echo 'OWASP Dependency Check post actions'
-                    archiveArtifacts(
-                        allowEmptyArchive: true,
-                        artifacts: 'security-reports/dependency-check/**'
-                    )
-                }
-            }
-        }
 
         // 11. KUBERNETES SECURITY
         stage('Checkov Kubernetes Scan') {
