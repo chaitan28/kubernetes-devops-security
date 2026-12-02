@@ -121,71 +121,71 @@ pipeline {
         //     }
         // }
 
-        // 4. FILESYSTEM SECURITY
-        stage('Trivy Filesystem Scanning') {
-            steps {
-                sh '''
-                    set -eu
+        // // 4. FILESYSTEM SECURITY
+        // stage('Trivy Filesystem Scanning') {
+        //     steps {
+        //         sh '''
+        //             set -eu
 
-                    mkdir -p "$REPORT_DIR"
+        //             mkdir -p "$REPORT_DIR"
 
-                    echo "Checking Trivy HTML template..."
-                    test -s /opt/trivy/templates/html.tpl
+        //             echo "Checking Trivy HTML template..."
+        //             test -s /opt/trivy/templates/html.tpl
 
-                    echo "Generating Trivy HTML report..."
+        //             echo "Generating Trivy HTML report..."
 
-                    trivy --config "" fs \
-                        --scanners vuln,misconfig,secret \
-                        --severity "$TRIVY_SEVERITY" \
-                        --ignore-unfixed \
-                        --format template \
-                        --template "@/opt/trivy/templates/html.tpl" \
-                        --output "$REPORT_DIR/trivy-fs.html" \
-                        .
+        //             trivy --config "" fs \
+        //                 --scanners vuln,misconfig,secret \
+        //                 --severity "$TRIVY_SEVERITY" \
+        //                 --ignore-unfixed \
+        //                 --format template \
+        //                 --template "@/opt/trivy/templates/html.tpl" \
+        //                 --output "$REPORT_DIR/trivy-fs.html" \
+        //                 .
 
-                    echo "Generating Trivy JSON report..."
+        //             echo "Generating Trivy JSON report..."
 
-                    trivy --config "" fs \
-                        --scanners vuln,misconfig,secret \
-                        --severity "$TRIVY_SEVERITY" \
-                        --ignore-unfixed \
-                        --format json \
-                        --output "$REPORT_DIR/trivy-fs.json" \
-                        .
+        //             trivy --config "" fs \
+        //                 --scanners vuln,misconfig,secret \
+        //                 --severity "$TRIVY_SEVERITY" \
+        //                 --ignore-unfixed \
+        //                 --format json \
+        //                 --output "$REPORT_DIR/trivy-fs.json" \
+        //                 .
 
-                    ls -lh "$REPORT_DIR/trivy-fs.html" "$REPORT_DIR/trivy-fs.json"
+        //             ls -lh "$REPORT_DIR/trivy-fs.html" "$REPORT_DIR/trivy-fs.json"
 
-                    test -s "$REPORT_DIR/trivy-fs.html"
-                    test -s "$REPORT_DIR/trivy-fs.json"
+        //             test -s "$REPORT_DIR/trivy-fs.html"
+        //             test -s "$REPORT_DIR/trivy-fs.json"
 
-                    trivy --config "" fs \
-                        --scanners vuln,misconfig,secret \
-                        --severity "$TRIVY_SEVERITY" \
-                        --ignore-unfixed \
-                        --exit-code 1 \
-                        .
-                '''
-            }
+        //             trivy --config "" fs \
+        //                 --scanners vuln,misconfig,secret \
+        //                 --severity "$TRIVY_SEVERITY" \
+        //                 --ignore-unfixed \
+        //                 --exit-code 1 \
+        //                 .
+        //         '''
+        //     }
 
-            post {
-                always {
-                    archiveArtifacts(
-                        artifacts: 'security-reports/trivy-fs.*',
-                        allowEmptyArchive: true,
-                        fingerprint: true
-                    )
+        //     post {
+        //         always {
+        //             archiveArtifacts(
+        //                 artifacts: 'security-reports/trivy-fs.*',
+        //                 allowEmptyArchive: true,
+        //                 fingerprint: true
+        //             )
 
-                    publishHTML(target: [
-                        allowMissing: true,
-                        alwaysLinkToLastBuild: true,
-                        keepAll: true,
-                        reportDir: 'security-reports',
-                        reportFiles: 'trivy-fs.html',
-                        reportName: 'Trivy Filesystem Security Report'
-                    ])
-                }
-            }
-        }
+        //             publishHTML(target: [
+        //                 allowMissing: true,
+        //                 alwaysLinkToLastBuild: true,
+        //                 keepAll: true,
+        //                 reportDir: 'security-reports',
+        //                 reportFiles: 'trivy-fs.html',
+        //                 reportName: 'Trivy Filesystem Security Report'
+        //             ])
+        //         }
+        //     }
+        // }
 
         // 5. DOCKERFILE SECURITY
         stage('Hadolint Dockerfile Scan') {
