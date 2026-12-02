@@ -1248,5 +1248,34 @@ Useful official documentation:
 
 
 
+## **Recommended Jenkins pipeline sequence**
 
-The next important step is to validate the Jenkinsfile against your actual `Dockerfile`, `pom.xml`, Kubernetes YAML and Jenkins credential configuration. The implementation above preserves your known settings, but those files and live services have not yet been tested in your Azure VM.
+1. **Checkout source code**
+
+   Git checkout
+2. **Secret and source scanning**
+
+   Gitleaks · Trivy filesystem
+3. **Build and quality checks**
+
+   Maven · JaCoCo · SonarQube · Dependency-Check · PIT
+4. **Build Docker image**
+
+   Docker build with BUILD_NUMBER tag
+5. **Trivy image scan**
+
+   OS and application vulnerabilities
+6. **Syft SBOM generation**
+
+   Software Bill of Materials
+7. **Cosign signing**
+
+   Sign the image digest
+8. **Checkov Kubernetes scan**
+
+   Validate Deployment, Service and NetworkPolicy YAML
+9. **Cosign verification**
+
+   Verify the image signature
+10. **Kubernetes validation and deployment**
+
