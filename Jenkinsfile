@@ -193,16 +193,32 @@ pipeline {
                 sh '''
                     set -eu
 
+                    mkdir -p "$REPORT_DIR"
                     test -f Dockerfile
 
-                    hadolint Dockerfile > "$REPORT_DIR/hadolint.txt" 2>&1
+                    set +e
+                    hadolint --format json Dockerfile \
+                        > "$REPORT_DIR/hadolint.json"
+                    HADOLINT_STATUS=$?
+                    set -e
+
+                    if [ ! -s "$REPORT_DIR/hadolint.json" ]; then
+                        echo "[]" > "$REPORT_DIR/hadolint.json"
+                    fi
+
+                    echo "Hadolint exit code: $HADOLINT_STATUS"
+                    cat "$REPORT_DIR/hadolint.json"
+
+                    if [ "$HADOLINT_STATUS" -ne 0 ]; then
+                        exit "$HADOLINT_STATUS"
+                    fi
                 '''
             }
 
             post {
                 always {
                     archiveArtifacts(
-                        artifacts: 'security-reports/hadolint.txt',
+                        artifacts: 'security-reports/hadolint.json',
                         allowEmptyArchive: true,
                         fingerprint: true
                     )
@@ -300,19 +316,41 @@ pipeline {
             steps {
                 sh '''
                     set -eu
+                    mkdir -p "$REPORT_DIR"
+
+                    set +e
+                    checkov \
+                        --file k8s_deployment_service.yaml \
+                        --framework kubernetes \
+                        --output cli \
+                        > "$REPORT_DIR/checkov.txt" 2>&1
+                    CHECKOV_CLI_STATUS=$?
 
                     checkov \
                         --file k8s_deployment_service.yaml \
                         --framework kubernetes \
                         --output json \
                         > "$REPORT_DIR/checkov.json"
+                    CHECKOV_JSON_STATUS=$?
+                    set -e
+
+                    echo "Checkov CLI exit code: $CHECKOV_CLI_STATUS"
+                    echo "Checkov JSON exit code: $CHECKOV_JSON_STATUS"
+
+                    if [ "$CHECKOV_CLI_STATUS" -ne 0 ]; then
+                        exit "$CHECKOV_CLI_STATUS"
+                    fi
+
+                    if [ "$CHECKOV_JSON_STATUS" -ne 0 ]; then
+                        exit "$CHECKOV_JSON_STATUS"
+                    fi
                 '''
             }
 
             post {
                 always {
                     archiveArtifacts(
-                        artifacts: 'security-reports/checkov.json',
+                        artifacts: 'security-reports/checkov.*',
                         allowEmptyArchive: true,
                         fingerprint: true
                     )
