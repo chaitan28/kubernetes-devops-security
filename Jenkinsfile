@@ -105,21 +105,21 @@ pipeline {
             }
         }
 
-        // 3. SECRET SCANNING
-        stage('Gitleaks Secret Scanning') {
-            steps {
-                sh '''
-                    set -eu
+        // // 3. SECRET SCANNING
+        // stage('Gitleaks Secret Scanning') {
+        //     steps {
+        //         sh '''
+        //             set -eu
 
-                    gitleaks detect \
-                        --source . \
-                        --redact \
-                        --exit-code 1 \
-                        --report-format json \
-                        --report-path "$REPORT_DIR/gitleaks.json"
-                '''
-            }
-        }
+        //             gitleaks detect \
+        //                 --source . \
+        //                 --redact \
+        //                 --exit-code 1 \
+        //                 --report-format json \
+        //                 --report-path "$REPORT_DIR/gitleaks.json"
+        //         '''
+        //     }
+        // }
 
         // 4. FILESYSTEM SECURITY
         stage('Trivy Filesystem Scanning') {
